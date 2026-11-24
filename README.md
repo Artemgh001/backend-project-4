@@ -26,7 +26,9 @@ cd backend-project-4
 
 <!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
 
----
+## 2 step : https://asciinema.org/a/G9q0Wr1dm5xxAuBM
+
+3 step : https://asciinema.org/a/B2l7zEJ43hjjqPDp
 
 <details>
 <summary>Автоматические тесты Хекслета</summary>

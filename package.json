@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "[![hexlet-check](https://github.com/Artemgh001/backend-project-4/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Artemgh001/backend-project-4/actions)",
   "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest"
+  },
+  "bin": {
+    "page-loader": "bin/page-loader.js"
   },
   "repository": {
     "type": "git",
@@ -18,6 +22,12 @@
   "homepage": "https://github.com/Artemgh001/backend-project-4#readme",
   "devDependencies": {
     "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0"
+    "oxlint": "^1.94.0",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "axios": "^1.21.1",
+    "cheerio": "^1.2.0",
+    "commander": "^15.1.0"
   }
 }
