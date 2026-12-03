@@ -31,7 +31,7 @@ export function downLoadImg(pageUrl, outputDir) {
   return fetch(pageUrl)
     .then((data) => {
       html = data;
-      return fspromises.mkdir(dirPath, { recursive: true }).catch((error) => {
+      return fspromises.mkdir(dirPath).catch((error) => {
         const newError = new Error(`Ошибка создания дирректории ${dirPath}`, {
           cause: error,
         });
