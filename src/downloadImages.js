@@ -22,7 +22,7 @@ function downloadAndSave(url, dirPath, dirName) {
     });
 }
 
-export function downLoadImg(pageUrl, outputDir) {
+export function downLoadImg(pageUrl, outputDir = process.cwd()) {
   log(`Starting download ${pageUrl}`);
   const dirName = format(pageUrl).replace(".html", "_files");
   const dirPath = path.join(outputDir, dirName);
