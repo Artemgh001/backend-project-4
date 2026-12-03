@@ -21,13 +21,17 @@
   },
   "homepage": "https://github.com/Artemgh001/backend-project-4#readme",
   "devDependencies": {
+    "nock": "^15.0.7",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.94.0",
     "vitest": "^5.1.1"
   },
   "dependencies": {
     "axios": "^1.21.1",
+    "axios-debug-log": "^1.0.0",
     "cheerio": "^1.2.0",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "debug": "^4.4.3",
+    "listr": "^0.14.3"
   }
 }

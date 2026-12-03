@@ -1,41 +1,165 @@
-import { format } from "./src/formatter.js";
-import { save } from "./src/savefile.js";
-import { fetch } from "./src/fetchpage.js";
-import { expect, test, beforeEach } from "vitest";
+import { expect, test, beforeEach, afterEach, describe } from "vitest";
 import fs from "node:fs/promises";
+import os from "node:os";
+import path from "path";
 import nock from "nock";
-
-test("format converts url to filename", () => {
-  expect(format("https://ru.hexlet.io/courses")).toBe(
-    "ru-hexlet-io-courses.html",
-  );
-  expect(format("https://ru.2hexlet1.io/courses")).toBe(
-    "ru-2hexlet1-io-courses.html",
-  );
-});
-
-/*const filepath = path.join(os.tmpdir(), "lines.txt");
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { downLoadImg } from "../src/downloadImages.js";
+import {
+  getUrl,
+  isLocal,
+  getResourceUrl,
+  replaceResources,
+} from "../src/searchImg.js";
+import { error } from "node:console";
 
 const getFixturePath = (filename) =>
-  path.resolve(__dirname, "../__fixtures__/", filename);
+  path.resolve(import.meta.dirname, "../__fixtures__/", filename);
 
-beforeEach(async () => {
-  await fs.copyFile(getFixturePath("coplog.txt"), filepath);
-});*/
-
-const content = "hello";
-test("write", async () => {
-  await save(filepath, content);
-  const actual = await fs.readFile(filepath, "utf-8");
-  expect(actual).toBe(content);
+test("testing Url", () => {
+  expect(getUrl("/courses", "https://ru.hexlet.io")).toBe(
+    "https://ru.hexlet.io/courses",
+  );
+  expect(getUrl("page", "https://google.com")).toBe("https://google.com/page");
+  expect(getUrl("page", "https://example.com/page")).toBe(
+    "https://example.com/page",
+  );
 });
 
-nock.disableNetConnect();
-test("fetchpage", async () => {
-  nock("https://ru.hexlet.io").get("/courses").reply(200, "<html>hello</html>");
-  const name = await fetch("https://ru.hexlet.io/courses");
-  expect(name).toEqual("<html>hello</html>");
+test("true or false", () => {
+  expect(isLocal("https://google.com", "https://google.com/page")).toBe(true);
+  expect(isLocal("htt://google.com", "htt://google.com/page")).toBe(false);
+  expect(isLocal("https://google.ru", "https://google.com/page")).toBe(false);
+  expect(isLocal("ftp://google.com", "ftp://google.com/page")).toBe(false);
+});
+
+test("testing changes", async () => {
+  const fixturePath = getFixturePath("htmll.html");
+  const html = await fs.readFile(fixturePath, "utf-8");
+  expect(getResourceUrl(html, "https://example.com/courses")).toEqual([
+    "https://example.com/images/photo.png",
+    "https://example.com/js/app.js",
+    "https://example.com/css/style.css",
+  ]);
+});
+const map = {
+  "https://example.com/images/photo.png": "example-com-images-photo.png",
+  "https://example.com/js/app.js": "example-com-js-app.js",
+  "https://example.com/css/style.css": "example-com-css-style.css",
+};
+
+const normalize = (html) =>
+  html
+    .replace(/\s+/g, "")
+    .replace(/\/>/g, ">")
+    .replace(/<!doctype/gi, "<!doctype");
+test("testing replaceResource", async () => {
+  const filePath = getFixturePath("htmll.html");
+  const filePathRes = getFixturePath("newhtml.html");
+  const html = await fs.readFile(filePath, "utf8");
+  const htmlRes = await fs.readFile(filePathRes, "utf8");
+  expect(
+    normalize(replaceResources(html, "https://example.com/courses", map)),
+  ).toEqual(normalize(htmlRes));
+});
+describe("testing download", () => {
+  let outputDir;
+  beforeEach(async () => {
+    outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "page-loader-"));
+  });
+
+  test("testing download", async () => {
+    const html = await fs.readFile(getFixturePath("oldcourses.html"), "utf8");
+    const image = await fs.readFile(getFixturePath("picture-test.png"));
+    const expectedHtml = await fs.readFile(
+      getFixturePath("newoldcourses.html"),
+      "utf8",
+    );
+    nock("https://ru.hexlet.io")
+      .get("/courses")
+      .twice()
+      .reply(200, html)
+      .get("/assets/application.css")
+      .reply(200, "body {color : red}")
+      .get("/assets/professions/nodejs.png")
+      .reply(200, image)
+      .get("/packs/js/runtime.js")
+      .reply(200, "const numb = 5");
+    const result = await downLoadImg("https://ru.hexlet.io/courses", outputDir);
+    await expect(
+      fs.access(path.join(outputDir, "ru-hexlet-io-courses.html")),
+    ).resolves.toBeUndefined();
+    const actualHtml = await fs.readFile(result, "utf8");
+    expect(normalize(actualHtml)).toEqual(normalize(expectedHtml));
+    expect(nock.isDone()).toBe(true);
+  });
+
+  test("Catch error 404", async () => {
+    const status = 404;
+    nock("https://ru.hexlet.io")
+      .get("/courses")
+      .reply(404, "Сервер не отвечает");
+    await expect(
+      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+    ).rejects.toMatchObject({ cause: { response: { status } } });
+    expect(nock.isDone()).toBe(true);
+  });
+  test("rejects when one of the resources returns 404", async () => {
+    const html = await fs.readFile(getFixturePath("oldcourses.html"), "utf8");
+    const image = await fs.readFile(getFixturePath("picture-test.png"));
+    const status = 404;
+    nock("https://ru.hexlet.io")
+      .get("/courses")
+      .twice()
+      .reply(200, html)
+      .get("/assets/application.css")
+      .reply(404)
+      .get("/assets/professions/nodejs.png")
+      .reply(200, image)
+      .get("/packs/js/runtime.js")
+      .reply(200, "const numb = 5");
+    await expect(
+      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining(
+        "https://ru.hexlet.io/assets/application.css",
+      ),
+      cause: { response: { status } },
+    });
+    expect(nock.isDone()).toBe(true);
+  });
+  test("Connection refused", async () => {
+    nock("https://ru.hexlet.io")
+      .get("/courses")
+      .replyWithError(
+        Object.assign(new Error("Connection refused"), {
+          code: "ECONNREFUSED",
+        }),
+      );
+    await expect(
+      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+    ).rejects.toMatchObject({
+      cause: {
+        code: "ECONNREFUSED",
+      },
+    });
+    expect(nock.isDone()).toBe(true);
+  });
+  test("rejects when output directory is a file", async () => {
+    await fs.rm(outputDir, { recursive: true, force: true });
+    await fs.writeFile(outputDir, "hi");
+    const html = await fs.readFile(getFixturePath("oldcourses.html"), "utf8");
+    nock("https://ru.hexlet.io").get("/courses").reply(200, html);
+    await expect(
+      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+    ).rejects.toMatchObject({
+      cause: {
+        code: "ENOTDIR",
+      },
+    });
+    expect(nock.isDone()).toBe(true);
+  });
+  afterEach(async () => {
+    await fs.rm(outputDir, { recursive: true, force: true });
+    nock.cleanAll();
+  });
 });

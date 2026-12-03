@@ -15,20 +15,24 @@
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
-
-```bash
+````bash
 git clone https://github.com/Artemgh001/backend-project-4.git
 cd backend-project-4
-```
+make install
+
+```Test
+make test
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+Ниже представлены записи работы программы на разных этапах разработки.
 
-## 2 step : https://asciinema.org/a/G9q0Wr1dm5xxAuBM
-
-3 step : https://asciinema.org/a/B2l7zEJ43hjjqPDp
+Скачивание страницы : https://asciinema.org/a/G9q0Wr1dm5xxAuBM
+Скачивание изображений : https://asciinema.org/a/B2l7zEJ43hjjqPDp
+Скачивание остальных ресурсов: https://asciinema.org/a/AryXPB1cdDVwmAeQ
+Отладка (прописывание логов) : https://asciinema.org/a/lzV8FQSozZF7fOHL
+Обработка ошибок : https://asciinema.org/a/qVw5GJMRG4TsAo5f
+Отображение прогресса : https://asciinema.org/a/8Yb854dOH7lDFjin
 
 <details>
 <summary>Автоматические тесты Хекслета</summary>
@@ -40,3 +44,4 @@ cd backend-project-4
 ## О Хекслете
 
 [Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+````
