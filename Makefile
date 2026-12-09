@@ -1,6 +1,8 @@
 install:
 	npm ci
 lint:
-	npx oxlint .
+	npx eslint .
 test:
 	npm test
+test-coverage:
+	npx vitest run --coverage

@@ -20,8 +20,8 @@ export function isLocal(resourceUrl, pageUrl) {
   return true;
 }
 
-function getAttrName(tegName) {
-  if (tegName === "link") {
+function getAttrName(attrName) {
+  if (attrName === "link") {
     return "href";
   } else {
     return "src";
@@ -30,30 +30,30 @@ function getAttrName(tegName) {
 export function getResourceUrl(html, pageUrl) {
   const $ = cheerio.load(html);
   const node = $("img[src], script[src], link[href]");
-  let mas = [];
-  for (const i of node) {
-    const attrName = getAttrName(i.name);
-    const src = $(i).attr(attrName);
+  let array = [];
+  for (const item of node) {
+    const attrName = getAttrName(item.name);
+    const src = $(item).attr(attrName);
     if (!src) continue;
     const fullPath = getUrl(src, pageUrl);
     if (isLocal(fullPath, pageUrl)) {
-      mas.push(fullPath);
+      array.push(fullPath);
     }
   }
-  return [...new Set(mas)];
+  return [...new Set(array)];
 }
 
 export function replaceResources(html, pageUrl, map) {
   const $ = cheerio.load(html);
   const node = $("img[src], script[src], link[href]");
-  for (const i of node) {
-    const attrName = getAttrName(i.name);
-    const src = $(i).attr(attrName);
+  for (const item of node) {
+    const attrName = getAttrName(item.name);
+    const src = $(item).attr(attrName);
     if (!src) continue;
     const fullUrl = getUrl(src, pageUrl);
     const localPath = map[fullUrl];
     if (!localPath) continue;
-    $(i).attr(attrName, localPath);
+    $(item).attr(attrName, localPath);
   }
   return $.html();
 }

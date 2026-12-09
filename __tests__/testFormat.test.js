@@ -3,14 +3,15 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "path";
 import nock from "nock";
-import { downLoadImg } from "../src/downloadImages.js";
+import { downLoad } from "../src/downloadPage.js";
 import {
   getUrl,
   isLocal,
   getResourceUrl,
   replaceResources,
 } from "../src/searchImg.js";
-import { error } from "node:console";
+
+import { saveResource } from "../src/savefile.js";
 
 const getFixturePath = (filename) =>
   path.resolve(import.meta.dirname, "../__fixtures__/", filename);
@@ -84,7 +85,7 @@ describe("testing download", () => {
       .reply(200, image)
       .get("/packs/js/runtime.js")
       .reply(200, "const numb = 5");
-    const result = await downLoadImg("https://ru.hexlet.io/courses", outputDir);
+    const result = await downLoad("https://ru.hexlet.io/courses", outputDir);
     await expect(
       fs.access(path.join(outputDir, "ru-hexlet-io-courses.html")),
     ).resolves.toBeUndefined();
@@ -99,7 +100,7 @@ describe("testing download", () => {
       .get("/courses")
       .reply(404, "Сервер не отвечает");
     await expect(
-      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+      downLoad("https://ru.hexlet.io/courses", outputDir),
     ).rejects.toMatchObject({ cause: { response: { status } } });
     expect(nock.isDone()).toBe(true);
   });
@@ -118,7 +119,7 @@ describe("testing download", () => {
       .get("/packs/js/runtime.js")
       .reply(200, "const numb = 5");
     await expect(
-      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+      downLoad("https://ru.hexlet.io/courses", outputDir),
     ).rejects.toMatchObject({
       message: expect.stringContaining(
         "https://ru.hexlet.io/assets/application.css",
@@ -136,7 +137,7 @@ describe("testing download", () => {
         }),
       );
     await expect(
-      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+      downLoad("https://ru.hexlet.io/courses", outputDir),
     ).rejects.toMatchObject({
       cause: {
         code: "ECONNREFUSED",
@@ -150,13 +151,27 @@ describe("testing download", () => {
     const html = await fs.readFile(getFixturePath("oldcourses.html"), "utf8");
     nock("https://ru.hexlet.io").get("/courses").reply(200, html);
     await expect(
-      downLoadImg("https://ru.hexlet.io/courses", outputDir),
+      downLoad("https://ru.hexlet.io/courses", outputDir),
     ).rejects.toMatchObject({
       cause: {
         code: "ENOTDIR",
       },
     });
     expect(nock.isDone()).toBe(true);
+  });
+  test("throws an error when file cannot be saved", async () => {
+    const savedFile = saveResource(
+      "/tmp/nonexistent-directory/file.html",
+      "hello",
+    );
+    await expect(savedFile).rejects.toMatchObject({
+      cause: {
+        code: "ENOENT",
+      },
+    });
+    await expect(savedFile).rejects.toThrow(
+      "Не удалось сохранить файл /tmp/nonexistent-directory/file.html",
+    );
   });
   afterEach(async () => {
     await fs.rm(outputDir, { recursive: true, force: true });

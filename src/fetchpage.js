@@ -1,35 +1,22 @@
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-require("axios-debug-log");
-const axios = require("axios");
+import axios from "axios";
 
-export function fetch(url) {
+export function getData(url, responseType = "text") {
   return axios
     .get(url, {
+      responseType,
       validateStatus: function (status) {
         return status === 200;
       },
     })
     .then((response) => response.data)
     .catch((error) => {
-      const newError = new Error(`Не удалось загрузить страницу ${url}`, {
-        cause: error,
-      });
-      throw newError;
-    });
-}
-
-export function downloadResource(url) {
-  return axios
-    .get(url, {
-      responseType: "arraybuffer",
-      validateStatus: function (status) {
-        return status === 200;
-      },
-    })
-    .then((response) => response.data)
-    .catch((error) => {
-      const newError = new Error(`Не удалось скачать ресурс ${url}`, {
+      let errorText;
+      if (responseType === "text") {
+        errorText = "Не удалось загрузить страницу";
+      } else {
+        errorText = "Не удалось скачать ресурс";
+      }
+      const newError = new Error(`${errorText} ${url}`, {
         cause: error,
       });
       throw newError;

@@ -1,2 +1,2 @@
-import { downLoadImg } from "./src/downloadImages.js";
-export default downLoadImg;
+import { downLoad } from "./src/downloadPage.js";
+export default downLoad;
