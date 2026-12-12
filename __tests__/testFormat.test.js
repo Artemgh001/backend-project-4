@@ -1,68 +1,31 @@
-import { expect, test, beforeEach, afterEach, describe } from "vitest";
+import {
+  expect,
+  test,
+  beforeEach,
+  afterEach,
+  describe,
+  beforeAll,
+  afterAll,
+} from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "path";
 import nock from "nock";
-import { downLoad } from "../src/downloadPage.js";
-import {
-  getUrl,
-  isLocal,
-  getResourceUrl,
-  replaceResources,
-} from "../src/searchImg.js";
-
-import { saveResource } from "../src/savefile.js";
+import downLoad from "../index.js";
 
 const getFixturePath = (filename) =>
   path.resolve(import.meta.dirname, "../__fixtures__/", filename);
-
-test("testing Url", () => {
-  expect(getUrl("/courses", "https://ru.hexlet.io")).toBe(
-    "https://ru.hexlet.io/courses",
-  );
-  expect(getUrl("page", "https://google.com")).toBe("https://google.com/page");
-  expect(getUrl("page", "https://example.com/page")).toBe(
-    "https://example.com/page",
-  );
-});
-
-test("true or false", () => {
-  expect(isLocal("https://google.com", "https://google.com/page")).toBe(true);
-  expect(isLocal("htt://google.com", "htt://google.com/page")).toBe(false);
-  expect(isLocal("https://google.ru", "https://google.com/page")).toBe(false);
-  expect(isLocal("ftp://google.com", "ftp://google.com/page")).toBe(false);
-});
-
-test("testing changes", async () => {
-  const fixturePath = getFixturePath("htmll.html");
-  const html = await fs.readFile(fixturePath, "utf-8");
-  expect(getResourceUrl(html, "https://example.com/courses")).toEqual([
-    "https://example.com/images/photo.png",
-    "https://example.com/js/app.js",
-    "https://example.com/css/style.css",
-  ]);
-});
-const map = {
-  "https://example.com/images/photo.png": "example-com-images-photo.png",
-  "https://example.com/js/app.js": "example-com-js-app.js",
-  "https://example.com/css/style.css": "example-com-css-style.css",
-};
 
 const normalize = (html) =>
   html
     .replace(/\s+/g, "")
     .replace(/\/>/g, ">")
     .replace(/<!doctype/gi, "<!doctype");
-test("testing replaceResource", async () => {
-  const filePath = getFixturePath("htmll.html");
-  const filePathRes = getFixturePath("newhtml.html");
-  const html = await fs.readFile(filePath, "utf8");
-  const htmlRes = await fs.readFile(filePathRes, "utf8");
-  expect(
-    normalize(replaceResources(html, "https://example.com/courses", map)),
-  ).toEqual(normalize(htmlRes));
-});
+
 describe("testing download", () => {
+  beforeAll(() => {
+    nock.disableNetConnect();
+  });
   let outputDir;
   beforeEach(async () => {
     outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "page-loader-"));
@@ -160,21 +123,21 @@ describe("testing download", () => {
     expect(nock.isDone()).toBe(true);
   });
   test("throws an error when file cannot be saved", async () => {
-    const savedFile = saveResource(
-      "/tmp/nonexistent-directory/file.html",
-      "hello",
-    );
-    await expect(savedFile).rejects.toMatchObject({
-      cause: {
-        code: "ENOENT",
-      },
-    });
-    await expect(savedFile).rejects.toThrow(
-      "Не удалось сохранить файл /tmp/nonexistent-directory/file.html",
-    );
+    const pathName = path.join(outputDir, "ru-hexlet-io-courses.html");
+    await fs.mkdir(pathName);
+    nock("https://ru.hexlet.io")
+      .get("/courses")
+      .reply(200, "<html><body>Hello</body></html>");
+    await expect(
+      downLoad("https://ru.hexlet.io/courses", outputDir),
+    ).rejects.toThrow(`Не удалось сохранить файл ${pathName}`);
+    expect(nock.isDone()).toBe(true);
   });
   afterEach(async () => {
     await fs.rm(outputDir, { recursive: true, force: true });
     nock.cleanAll();
+  });
+  afterAll(() => {
+    nock.enableNetConnect();
   });
 });

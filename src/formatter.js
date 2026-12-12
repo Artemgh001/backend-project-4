@@ -1,8 +1,10 @@
 import path from "node:path";
 
 export function format(url) {
-  const newUrl = url.replace(/^https?:\/\//i, "").replace(/[^a-z0-9]/gi, "-");
-  return `${newUrl}.html`;
+  const newURL = new URL(url);
+  const pageUrl = `${newURL.hostname}${newURL.pathname}`;
+  const fileName = pageUrl.replace(/\/$/, "").replace(/[^a-z0-9]/gi, "-");
+  return `${fileName}.html`;
 }
 
 export function formatResource(url) {
